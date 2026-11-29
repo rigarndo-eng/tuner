@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Songwriter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday creative tool: a songwriter's notebook that also knows some music theory
+   IDEA a chord sheet on a music stand: lyrics in sections, chords riding above the words
+   PICTURE the song itself, sections as stacked sheet cards with chords in orange above the lyrics
+   COLOUR same as the tuner: white or rosewood ground, dark ink, sunburst orange for chords and actions
+   TYPE Barlow Condensed for titles and chord names + Barlow for lyrics
+   LAYOUT one column up to 760px: song list, or editor with tabs and a sticky chord bar while writing */
+:root{color-scheme:light dark;--bg:light-dark(#fbf9f6,#1f1411);--panel:light-dark(#fff,#2b1c17);--ink:light-dark(#1d1410,#f5ede6);--mute:light-dark(#6f625a,#b8a79c);--line:light-dark(#e4dcd4,#45322a);--acc:#e86a17;--accink:light-dark(#b9500c,#ff9a52);--soft:light-dark(#fdf1e7,#3a2519);--warn:#d33b2c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 110px max(16px,env(safe-area-inset-left,0px))}
+h1{font:700 36px/1.05 "Barlow Condensed",sans-serif;margin:0}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 10px}
+h3{font:600 15px/1.2 Barlow,sans-serif;color:var(--mute);margin:14px 0 6px}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.nav{color:var(--accink);font-weight:600;text-decoration:none;padding:10px 4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.btn{height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.warn,.btn.armed{color:var(--warn)}
+.ghost{height:44px;border:0;background:none;padding:0 4px;font-weight:600;color:var(--accink);cursor:pointer}
+.sq{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;flex:none;font-size:18px}
+input[type=search],input[type=number],input[type=text],select{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 12px}
+#q{flex:1 1 200px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list button{width:100%;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);cursor:pointer;display:grid;gap:2px}
+.list b{font:700 22px/1.15 "Barlow Condensed",sans-serif}
+.list span{color:var(--mute);font-size:14px}
+.empty{color:var(--mute);padding:16px;list-style:none}
+.help{color:var(--mute);font-size:14px;margin:6px 0}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.title{width:100%;border:0;border-bottom:2px solid var(--line);background:none;font:700 clamp(30px,7vw,44px)/1.1 "Barlow Condensed",sans-serif;padding:4px 0;margin-bottom:8px}
+.title:focus{outline:none;border-color:var(--acc)}
+.meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;color:var(--mute);font-size:14px}
+.meta label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#bpm{width:5.5em}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 0;overflow-x:auto}
+.tabs button{height:46px;padding:0 14px;border:0;background:none;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.chips{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:10px 0;border-bottom:1px solid var(--line)}
+.chips button{flex:none;height:40px;min-width:48px;padding:0 12px;border-radius:20px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));background:var(--soft);color:var(--accink);font:700 18px/1 "Barlow Condensed",sans-serif;cursor:pointer}
+.chips .rh{margin-left:auto;background:var(--panel);color:var(--ink);border-color:var(--line);font:600 15px Barlow,sans-serif}
+.sec{border:1px solid var(--line);border-radius:14px;background:var(--panel);margin:12px 0;overflow:hidden}
+.sec:focus-within{border-color:var(--acc)}
+.sh{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 8px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--soft) 50%,var(--panel))}
+.sh select{height:38px;border:0;background:none;font:700 19px "Barlow Condensed",sans-serif;padding:0 4px;margin-right:auto}
+.sh b{font:700 19px "Barlow Condensed",sans-serif;margin-right:auto;padding-left:4px}
+.ib{width:38px;height:38px;border:0;border-radius:8px;background:none;cursor:pointer;color:var(--mute);font-size:17px;flex:none}
+.ib:hover{background:var(--soft);color:var(--ink)}
+.ib.armed{width:auto;padding:0 8px;font-size:14px;font-weight:600}
+.mini{height:30px;padding:0 10px;border-radius:15px;border:1px solid var(--line);background:var(--panel);font-size:14px;cursor:pointer;margin-right:4px;white-space:nowrap}
+.ed{display:grid;grid-template-columns:2.4em minmax(0,1fr)}
+.gut{padding:10px 6px 0 0;text-align:right;font:500 12px/26px Barlow,sans-serif;color:var(--mute);border-right:1px solid var(--line);font-variant-numeric:tabular-nums}
+.gut div{height:26px}
+.ed textarea{border:0;background:none;resize:none;padding:10px 12px;font:16px/26px Barlow,sans-serif;white-space:pre;overflow-x:auto;overflow-y:hidden;min-height:100px;width:100%}
+.ed textarea:focus{outline:none}
+.reptext{margin:0;padding:10px 12px;font:16px/26px Barlow,sans-serif;color:var(--mute);white-space:pre-wrap}
+#sheetOut{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px clamp(14px,4vw,28px);margin-top:4px}
+.st{font-size:32px;margin:0}
+.sm{color:var(--mute);margin:2px 0 6px;font-size:14px}
+.ss h3{font:700 17px "Barlow Condensed",sans-serif;color:var(--ink);margin:18px 0 4px}
+.ln{display:flex;flex-wrap:wrap;align-items:flex-end;font-size:17px;line-height:1.3;margin-bottom:6px}
+.ln .c{display:inline-flex;flex-direction:column;white-space:pre-wrap}
+.ln .c b{font:700 16px/1.2 "Barlow Condensed",sans-serif;color:var(--accink);padding-right:.35em;white-space:pre}
+.gap{height:12px}
+.tkey{font:700 22px "Barlow Condensed",sans-serif;min-width:5.5em;text-align:center;white-space:nowrap}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;margin:14px 0}
+.diat{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.diat button{height:58px;border-radius:12px;border:1px solid var(--line);background:var(--soft);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 20px/1 "Barlow Condensed",sans-serif;color:var(--accink)}
+.diat small{font:500 12px Barlow,sans-serif;color:var(--mute);margin-top:3px}
+.prog{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.prog:first-child{border-top:0}
+.pn{flex:1;display:grid}
+.pn b{font:700 19px "Barlow Condensed",sans-serif}
+.pn span{font-size:13px;color:var(--mute)}
+.dots{display:flex;gap:10px;margin:4px 0 12px;flex-wrap:wrap}
+.dots i{width:22px;height:22px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--acc)}
+.dots i.on.a{box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent)}
+.mb{font:700 24px "Barlow Condensed",sans-serif;min-width:4.5em;text-align:center;white-space:nowrap}
+.memos{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.memos li{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--line);border-radius:12px}
+.memos li.empty{border:0;padding:4px 0}
+.mm{flex:1;display:grid;gap:4px}
+.mm input,.mm select{height:36px;font-size:16px}
+.dur{font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.play{width:auto;padding:0 10px;font-size:14px;font-weight:600}
+.btn.recon{background:var(--warn);border-color:var(--warn)}
+.rsheet{position:fixed;left:0;right:0;bottom:0;z-index:20;max-height:62vh;display:flex;flex-direction:column;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.18);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.rshead,.rout,.rsheet .help{max-width:760px;width:100%;margin-left:auto;margin-right:auto}
+.rshead{display:flex;gap:8px}
+.rshead input{flex:1}
+.rout{overflow-y:auto}
+.words{display:flex;flex-wrap:wrap;gap:6px}
+.words span{padding:6px 10px;border-radius:16px;background:var(--soft);font-size:16px}
+.words.near span{background:none;border:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media print{.np,#lib,#write,#tools,.rsheet,#toast,.title{display:none!important}body{background:#fff;color:#000}main{padding:0;max-width:none}#sheet{display:block!important}#sheetOut{border:0;padding:0;background:#fff}.ln .c b{color:#000}}
+</style>
+</head>
+<body>
+<main>
+<section id="lib">
+  <div class="top"><h1>Songs</h1><a class="nav" href="./">Tuner</a></div>
+  <div class="row"><input id="q" type="search" placeholder="Search titles and lyrics" aria-label="Search songs"><button id="new" class="btn go">New song</button></div>
+  <ul id="list" class="list"></ul>
+  <div class="row"><button id="backup" class="btn">Back up all songs</button><label class="btn file">Import backup<input type="file" id="imp" accept=".json,application/json"></label></div>
+  <p class="help">Songs save on this phone automatically. Voice memos stay on this phone and aren't included in the backup.</p>
+  <p class="help" id="dstat1"></p>
+</section>
+
+<section id="ed" hidden>
+  <div class="top np"><button id="back" class="ghost">‹ Songs</button><a class="nav" href="./">Tuner</a></div>
+  <input id="title" class="title" type="text" placeholder="Song title" aria-label="Song title">
+  <div class="meta np">
+    <label>Key <select id="key"></select></label>
+    <label>Tempo <input id="bpm" type="number" min="30" max="260" inputmode="numeric"> bpm</label>
+    <label>Time <select id="ts"><option>4/4</option><option>3/4</option><option>6/8</option><option>2/4</option></select></label>
+  </div>
+  <nav class="tabs np" id="tabs">
+    <button data-tab="write" aria-selected="true">Write</button>
+    <button data-tab="sheet" aria-selected="false">Chord sheet</button>
+    <button data-tab="tools" aria-selected="false">Chords and tools</button>
+  </nav>
+
+  <div id="write">
+    <div class="chips" id="chips"></div>
+    <p class="help">Put the cursor before a word and tap a chord to place it above that word. The numbers on the left count syllables in each line.</p>
+    <div id="secs"></div>
+    <div class="row"><select id="newType" aria-label="Section type"></select><button id="addSec" class="btn">Add section</button></div>
+  </div>
+
+  <div id="sheet" hidden>
+    <div class="row np"><span>Transpose</span><button id="tDown" class="sq" aria-label="Down a semitone">−</button><span class="tkey" id="tKey"></span><button id="tUp" class="sq" aria-label="Up a semitone">+</button></div>
+    <article id="sheetOut"></article>
+    <div class="row np"><button id="copyTxt" class="btn">Copy as text</button><button id="dlCho" class="btn">Download ChordPro</button><button id="print" class="btn">Print or save PDF</button></div>
+    <div class="row np"><button id="delSong" class="btn warn">Delete song</button></div>
+  </div>
+
+  <div id="tools" hidden>
+    <section class="card">
+      <h2>Chords in <span id="ck"></span></h2>
+      <div class="diat" id="diat"></div>
+      <h3>Common progressions</h3>
+      <div id="progs"></div>
+      <p class="help">Tap a chord or Play to hear it. Add puts the progression at the end of the section you last edited.</p>
+    </section>
+    <section class="card">
+      <h2>Metronome</h2>
+      <div class="dots" id="dots"></div>
+      <div class="row"><button class="sq" id="mDown" aria-label="Slower">−</button><span class="mb" id="mBpm"></span><button class="sq" id="mUp" aria-label="Faster">+</button><button class="btn" id="mTap">Tap tempo</button><button class="btn go" id="mGo">Start</button></div>
+    </section>
+    <section class="card">
+      <h2>Voice memos</h2>
+      <div class="row"><button id="rec" class="btn go">Record idea</button><span class="dur" id="recT"></span></div>
+      <ul id="memos" class="memos"></ul>
+    </section>
+  </div>
+</section>
+</main>
+
+<div id="rs" class="rsheet" hidden>
+  <div class="rshead"><input id="rw" type="search" placeholder="Word to rhyme" aria-label="Word to rhyme" autocapitalize="off"><button id="rclose" class="sq" aria-label="Close rhymes">×</button></div>
+  <div id="rout" class="rout"></div>
+  <p class="help" id="dstat2"></p>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let tt;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400)}
+function arm(b,label,fn){if(b.dataset.armed){fn();return}b.dataset.armed='1';const old=b.innerHTML;b.textContent=label;b.classList.add('armed');setTimeout(()=>{if(document.body.contains(b)){delete b.dataset.armed;b.innerHTML=old;b.classList.remove('armed')}},3000)}
+
+/* music theory */
+const SHN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FLN=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const MAJK=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'],MINK=['Cm','C#m','Dm','Ebm','Em','Fm','F#m','Gm','G#m','Am','Bbm','Bm'];
+const FLATK=['F','Bb','Eb','Ab','Db','Dm','Gm','Cm','Fm','Bbm','Ebm'];
+const pc=n=>{const i=SHN.indexOf(n);return i>=0?i:FLN.indexOf(n)};
+const nmOf=(p,fl)=>(fl?FLN:SHN)[((p%12)+12)%12];
+const useFlats=k=>FLATK.includes(k);
+const keyLabel=k=>k.endsWith('m')?k.slice(0,-1)+' minor':k+' major';
+function diatonic(key){
+  const mi=key.endsWith('m'),r=pc(mi?key.slice(0,-1):key),fl=useFlats(key);
+  const st=mi?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],q=mi?['m','dim','','m','m','','']:['','m','m','','','m','dim'];
+  const rn=mi?['i','ii°','III','iv','v','VI','VII']:['I','ii','iii','IV','V','vi','vii°'];
+  const out=st.map((s,i)=>({n:nmOf(r+s,fl)+q[i],r:rn[i]}));
+  if(mi)out.push({n:nmOf(r+7,fl),r:'V'});
+  return out;
+}
+const PROG={maj:[[[0,4,5,3],'pop anthem'],[[0,3,4,0],'three-chord classic'],[[5,3,0,4],'sad pop'],[[0,5,3,4],'fifties ballad'],[[1,4,0],'jazz turnaround'],[[0,3,5,4],'folk lift']],
+  min:[[[0,5,2,6],'epic minor'],[[0,3,7,0],'minor with a strong V'],[[0,6,5,6],'rock ballad'],[[0,6,5,7],'Andalusian cadence']]};
+function tc(c,n,fl){return c.split('/').map(p=>{const m=p.match(/^([A-G][#b]?)(.*)$/);return m&&pc(m[1])>=0?nmOf(pc(m[1])+n,fl)+m[2]:p}).join('/')}
+function chordPcs(c){
+  const m=c.match(/^([A-G][#b]?)(.*)$/);if(!m||pc(m[1])<0)return null;
+  const q=m[2].split('/')[0];let iv=[0,4,7];
+  if(/^dim/.test(q))iv=[0,3,6];else if(/^m(?!aj)/.test(q))iv=[0,3,7];else if(/sus4/.test(q))iv=[0,5,7];else if(/sus2/.test(q))iv=[0,2,7];else if(/^(aug|\+)/.test(q))iv=[0,4,8];
+  if(/maj7/.test(q))iv.push(11);else if(/7/.test(q))iv.push(10);
+  return{r:pc(m[1]),iv};
+}
+
+/* sound */
+let ctx=null;
+function getCtx(){if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A()}if(ctx.state==='suspended')ctx.resume();return ctx}
+function pluck(m,t,len,vol){const a=ctx,o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();o.type='triangle';o.frequency.value=440*2**((m-69)/12);f.type='lowpass';f.frequency.value=2500;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(f);f.connect(g);g.connect(a.destination);o.start(t);o.stop(t+len+.05)}
+function playChord(c,t0,len=1.6){const x=chordPcs(c);if(!x)return;try{const a=getCtx(),t=t0??a.currentTime+.03,b=48+x.r;pluck(b-12,t,len,.2);x.iv.forEach((v,i)=>pluck(b+v,t+.035*(i+1),len,.12))}catch(e){toast('Sound could not play here')}}
+
+/* storage */
+const LS='songwriter.songs';
+let songs=[];
+try{songs=JSON.parse(localStorage.getItem(LS)||'[]');if(!Array.isArray(songs))songs=[]}catch(e){songs=[]}
+let saveT;
+const persist=()=>{try{localStorage.setItem(LS,JSON.stringify(songs))}catch(e){toast('Could not save on this device')}};
+let dbp=null;
+function db(){if(!dbp)dbp=new Promise((ok,no)=>{const r=indexedDB.open('songwriter',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('memos');d.createObjectStore('cache')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});return dbp}
+async function idb(store,mode,fn){const d=await db();return new Promise((ok,no)=>{const tx=d.transaction(store,mode),r=fn(tx.objectStore(store));tx.oncomplete=()=>ok(r&&r.result);tx.onerror=()=>no(tx.error)})}
+
+if(!songs.length){songs=[{id:uid(),title:'Summer Road (sample)',key:'G',bpm:96,ts:'4/4',updated:Date.now(),memos:[],sections:[
+ {id:'v1',type:'Verse',text:'[G]Windows down on the [Em]county line\n[C]Radio low and the [D]evening fine\n[G]You said this town was [Em]getting small\n[C]I said we never [D]saw it all'},
+ {id:'c1',type:'Chorus',text:'[C]Drive till the [G]morning finds us\n[D]Leave every [Em]porch light behind us\n[C]Nothing to [G]lose but the [D]summer road'},
+ {id:'v2',type:'Verse',text:'[G]Gas station coffee and a [Em]paper map\n[C]Your bare feet up and the [D]sun on your lap\n[G]'},
+ {id:'r1',ref:'c1'},
+ {id:'b1',type:'Bridge',text:'[Em]Maybe we [C]stay, maybe we [G]go\n[Em]Some things you [C]only find [D]out on the road'}]}];persist()}
+
+const TYPES=['Intro','Verse','Pre-chorus','Chorus','Bridge','Hook','Solo','Outro','Other'];
+let curId=null,lastI=null,lastTa=null;
+const cur=()=>songs.find(s=>s.id===curId);
+function touch(){const s=cur();if(s)s.updated=Date.now();clearTimeout(saveT);saveT=setTimeout(persist,300)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()});
+function labels(s){const cnt={},seen={},out={};for(const x of s.sections)if(!x.ref)cnt[x.type]=(cnt[x.type]||0)+1;for(const x of s.sections){if(x.ref)continue;seen[x.type]=(seen[x.type]||0)+1;out[x.id]=x.type+(cnt[x.type]>1?' '+seen[x.type]:'')}return out}
+
+/* syllables and rhymes */
+let DICT=null,RIMES=null,dictState='none';
+const COMMON=('love above of dove glove heart apart start part dark spark mark park night light tonight right fight bright sight white fly sky high why goodbye try cry lie eyes skies lies rise sunrise realize time line mine fine shine sign wine find mind kind behind blind wind road home alone stone phone known own grown show know slow go glow snow below flow so ago though rain again pain train chain plain day away say stay way play gray okay today run sun one done fun begun young none someone fire higher desire wire tired me be free see sea tree believe leave breathe dream seem cream gleam real feel heal steal deal wheel kneel cold hold old gold told sold soul whole roll fall all call wall small tall ground around sound found down town crown drown now how out doubt shout about door more floor before shore sure your year here near clear fear tear dear hear rest best chest west forget regret yet met friend end send bend mend spend hand stand land understand band plan man can ran chance dance glance sand blue true you through new knew do too who view river over forever never ever together weather summer under thunder wonder heaven seven lonely only morning burning turning learning name same flame game came blame shame face place space grace race chase embrace back track black lost cost crossed fast last past cast street feet sweet beat heat meet slow wait late fate great gate stay hide ride side wide inside tide open broken spoken again touch much such wild child mile smile while').split(' ');
+const COMMONSET=new Set(COMMON);
+function hsyl(w){w=w.toLowerCase().replace(/[^a-z]/g,'');if(!w)return 0;if(w.length<=3)return 1;w=w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/,'').replace(/^y/,'');const m=w.match(/[aeiouy]{1,2}/g);return m?m.length:1}
+function syl(w){const k=w.toLowerCase().replace(/[^a-z']/g,'');const d=DICT&&(DICT.get(k)||DICT.get(k.replace(/'/g,'')));return d?Math.max(1,d.s):hsyl(k)}
+const lineSyl=l=>(l.replace(/\[[^\]]*\]/g,'').match(/[A-Za-z']+/g)||[]).reduce((a,w)=>a+syl(w),0);
+function parseDict(t){
+  const D=new Map(),R=new Map();
+  for(const line of t.split('\n')){
+    if(!line||line[0]===';'||line[0]==='#')continue;
+    const sp=line.indexOf(' ');if(sp<1)continue;
+    const w=line.slice(0,sp);if(w.includes('('))continue;
+    let ph=line.slice(sp+1);const h=ph.indexOf('#');if(h>=0)ph=ph.slice(0,h);
+    const p=ph.trim().split(/\s+/);let s=0,last=-1,any=-1;
+    p.forEach((x,i)=>{const c=x.charCodeAt(x.length-1);if(c>=48&&c<=50){s++;any=i;if(c!==48)last=i}});
+    const at=last>=0?last:any;if(at<0)continue;
+    const k=p.slice(at).map(x=>x.replace(/\d/,'')).join(' ');
+    D.set(w,{s,k,v:p[at].replace(/\d/,''),n:p.length-at});
+    if(!/^[a-z]+$/.test(w))continue;
+    let a=R.get(k);if(!a)R.set(k,a=[]);a.push(w);
+  }
+  DICT=D;RIMES=R;
+}
+const ending=w=>{w=w.replace(/'/g,'');let m=w.match(/[aeiouy]+[^aeiouy]*$/);let e=m?m[0]:w;if(e==='e'){const m2=w.match(/[aeiouy]+[^aeiouy]+e$/);if(m2)e=m2[0]}return e};
+function songWords(){const s=new Set();for(const x of songs)for(const y of x.sections)if(y.text)for(const w of y.text.replace(/\[[^\]]*\]/g,'').toLowerCase().match(/[a-z']+/g)||[])s.add(w.replace(/'/g,''));return s}
+function rhymes(w){
+  w=w.toLowerCase().replace(/[^a-z']/g,'');if(!w)return{perfect:[],near:[]};
+  const d=DICT&&DICT.get(w);
+  if(d){
+    const pri=x=>(COMMONSET.has(x)?0:1000)+DICT.get(x).s*10+x.length/100;
+    const p=(RIMES.get(d.k)||[]).filter(x=>x!==w).sort((a,b)=>pri(a)-pri(b));
+    const near=[];
+    for(const [k,arr] of RIMES){if(k===d.k)continue;const f=k.split(' ');if(f[0]!==d.v||Math.abs(f.length-d.n)>1)continue;for(const x of arr)near.push(x)}
+    near.sort((a,b)=>pri(a)-pri(b));
+    return{perfect:p.slice(0,80),near:near.slice(0,40)};
+  }
+  const e=ending(w),v=(e.match(/^[aeiouy]+/)||[''])[0],vocab=[...new Set([...COMMON,...songWords()])].filter(x=>x!==w&&x.length>1);
+  return{perfect:vocab.filter(x=>ending(x)===e).sort((a,b)=>a.length-b.length).slice(0,60),near:v?vocab.filter(x=>ending(x)!==e&&ending(x).startsWith(v)).slice(0,30):[]};
+}
+const DURLS=['https://cdn.jsdelivr.net/gh/cmusphinx/cmudict@master/cmudict.dict','https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict'];
+function dstat(){const t={none:'',loading:'Loading the rhyme dictionary (about 3 MB, first time only)…',on:DICT?`Rhyme dictionary ready: ${DICT.size.toLocaleString()} words.`:'',off:'Basic rhymes only. The full rhyme dictionary needs an internet connection the first time.'}[dictState];$('dstat1').textContent=t;$('dstat2').textContent=t}
+async function loadDict(cacheOnly){
+  if(dictState==='on'||dictState==='loading')return;
+  const prev=dictState;dictState='loading';if(!cacheOnly)dstat();
+  let txt=null;try{txt=await idb('cache','readonly',s=>s.get('cmu'))}catch(e){}
+  if(!txt&&!cacheOnly){
+    for(const u of DURLS){try{const r=await fetch(u);if(r.ok){const t=await r.text();if(t.length>100000){txt=t;break}}}catch(e){}}
+    if(txt){try{await idb('cache','readwrite',s=>s.put(txt,'cmu'))}catch(e){}}
+  }
+  if(!txt){dictState=cacheOnly?prev:'off';dstat();return}
+  try{parseDict(txt);dictState='on'}catch(e){dictState='off'}
+  dstat();document.querySelectorAll('#secs textarea').forEach(fit);if(!$('rs').hidden)showRhymes();
+}
+function openRhyme(w){$('rs').hidden=false;$('rw').value=w||'';loadDict(false);showRhymes();if(!w)$('rw').focus()}
+function showRhymes(){
+  const w=$('rw').value.trim(),o=$('rout');
+  if(!w){o.innerHTML='<p class="help">Type a word, or put the cursor on a word in your lyrics and tap Rhyme.</p>';return}
+  const r=rhymes(w);
+  o.innerHTML=(r.perfect.length?`<h3>Rhymes for “${esc(w)}”</h3><div class="words">${r.perfect.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:`<p class="help">No exact rhymes found for “${esc(w)}”.</p>`)+
+    (r.near.length?`<h3>Near rhymes</h3><div class="words near">${r.near.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'');
+}
+let rT;$('rw').addEventListener('input',()=>{clearTimeout(rT);rT=setTimeout(showRhymes,200)});
+$('rclose').onclick=()=>{$('rs').hidden=true};
+function caretWord(ta){
+  const v=ta.value,p=ta.selectionStart??v.length,q=ta.selectionEnd??p;
+  if(q>p)return(v.slice(p,q).replace(/\[[^\]]*\]/g,'').match(/[A-Za-z']+/g)||['']).pop();
+  let a=p,b=p;while(a>0&&/[A-Za-z']/.test(v[a-1]))a--;while(b<v.length&&/[A-Za-z']/.test(v[b]))b++;
+  if(a<b&&v[a-1]!=='[')return v.slice(a,b);
+  const m=v.slice(0,p).replace(/\[[^\]]*\]/g,'').match(/([A-Za-z']+)[^A-Za-z']*$/);return m?m[1]:'';
+}
+
+/* library */
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+function drawList(){
+  const q=$('q').value.trim().toLowerCase();
+  const arr=[...songs].sort((a,b)=>b.updated-a.updated).filter(s=>!q||(s.title+' '+s.sections.map(x=>x.text||'').join(' ')).toLowerCase().includes(q));
+  $('list').innerHTML=arr.length?arr.map(s=>`<li><button data-id="${esc(s.id)}"><b>${esc(s.title||'Untitled')}</b><span>${esc(keyLabel(s.key))} · ${+s.bpm||''} bpm · ${s.sections.length} sections · ${ago(s.updated)}</span></button></li>`).join(''):`<li class="empty">${q?'No songs match.':'No songs yet. Tap New song to start one.'}</li>`;
+}
+$('q').oninput=drawList;
+$('list').onclick=e=>{const b=e.target.closest('button[data-id]');if(b)openSong(b.dataset.id)};
+$('new').onclick=()=>{const s={id:uid(),title:'',key:'C',bpm:90,ts:'4/4',updated:Date.now(),memos:[],sections:[{id:uid(),type:'Verse',text:''},{id:uid(),type:'Chorus',text:''}]};songs.push(s);persist();openSong(s.id);$('title').focus()};
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+const slug=t=>(t||'song').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'song';
+$('backup').onclick=()=>dl(`songwriter-backup-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:'songwriter',v:1,songs},null,1),'application/json');
+$('imp').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text()),arr=Array.isArray(d)?d:d.songs;if(!Array.isArray(arr))throw 0;
+    let n=0;
+    for(const x of arr){
+      if(!x||!Array.isArray(x.sections))continue;
+      const s={id:String(x.id||uid()),title:String(x.title||''),key:[...MAJK,...MINK].includes(x.key)?x.key:'C',bpm:Math.min(260,Math.max(30,parseInt(x.bpm)||90)),ts:['4/4','3/4','6/8','2/4'].includes(x.ts)?x.ts:'4/4',updated:+x.updated||Date.now(),memos:[],
+        sections:x.sections.map(y=>y&&y.ref?{id:String(y.id||uid()),ref:String(y.ref)}:{id:String(y&&y.id||uid()),type:TYPES.includes(y&&y.type)?y.type:'Other',text:String(y&&y.text||'')})};
+      const old=songs.findIndex(o=>o.id===s.id);if(old>=0){s.memos=songs[old].memos||[];songs[old]=s}else songs.push(s);n++;
+    }
+    persist();drawList();toast(`Imported ${n} song${n===1?'':'s'}`);
+  }catch(err){toast('That file is not a songwriter backup')}
+};
+
+/* editor */
+$('key').innerHTML=[...MAJK,...MINK].map(k=>`<option value="${k}">${keyLabel(k)}</option>`).join('');
+$('newType').innerHTML=TYPES.map(t=>`<option${t==='Chorus'?' selected':''}>${t}</option>`).join('');
+function view(v){$('lib').hidden=v!=='lib';$('ed').hidden=v!=='ed';window.scrollTo(0,0)}
+function openSong(id){curId=id;lastI=null;lastTa=null;const s=cur();if(!s)return;s.memos=s.memos||[];view('ed');drawMeta();drawChips();drawSecs();tab('write')}
+function drawMeta(){const s=cur();$('title').value=s.title;$('key').value=s.key;$('bpm').value=s.bpm;$('ts').value=s.ts}
+$('title').oninput=e=>{cur().title=e.target.value;touch()};
+$('key').onchange=e=>{cur().key=e.target.value;touch();drawChips();if(!$('tools').hidden)drawTools()};
+$('bpm').oninput=e=>{const v=parseInt(e.target.value);if(v>=30&&v<=260){cur().bpm=v;touch();$('mBpm').textContent=v+' bpm'}};
+$('ts').onchange=e=>{cur().ts=e.target.value;touch();drawDots()};
+$('back').onclick=()=>{metStop();if(rec)rec.stop();stopPlayer();$('rs').hidden=true;persist();drawList();view('lib')};
+function tab(t){for(const b of $('tabs').children)b.setAttribute('aria-selected',b.dataset.tab===t);for(const p of['write','sheet','tools'])$(p).hidden=p!==t;if(t==='sheet')drawSheet();if(t==='tools')drawTools();if(t!=='write')$('rs').hidden=true}
+$('tabs').onclick=e=>{const b=e.target.closest('button[data-tab]');if(b)tab(b.dataset.tab)};
+function drawChips(){$('chips').innerHTML=diatonic(cur().key).map(c=>`<button data-c="${esc(c.n)}" aria-label="Insert chord ${esc(c.n)}">${esc(c.n)}</button>`).join('')+'<button class="rh" id="rhBtn">Rhyme</button>'}
+$('chips').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('chips').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('chips').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const ta=lastTa&&document.body.contains(lastTa)?lastTa:$('secs').querySelector('textarea');
+  if(b.id==='rhBtn'){openRhyme(ta?caretWord(ta):'');return}
+  if(!ta){toast('Add a section first');return}
+  const s=ta.selectionStart??ta.value.length,en=ta.selectionEnd??s;
+  ta.focus();ta.setRangeText(`[${b.dataset.c}]`,s,en,'end');ta.dispatchEvent(new Event('input',{bubbles:true}));
+};
+function fit(ta){const ls=ta.value.split('\n');ta.style.height=(ls.length*26+30)+'px';ta.previousElementSibling.innerHTML=ls.map(l=>`<div>${lineSyl(l)||''}</div>`).join('')}
+function secHTML(x,i,s,L){
+  const ctl=`<button class="ib" data-act="up" aria-label="Move up">↑</button><button class="ib" data-act="down" aria-label="Move down">↓</button>`+
+    (x.ref?'':`<button class="ib" data-act="dup" aria-label="Duplicate">⧉</button><button class="ib" data-act="rep" aria-label="Repeat later in the song">↻</button>`)+
+    `<button class="ib" data-act="del" aria-label="Delete section">×</button>`;
+  const id=x.ref||x.id,mc=s.memos.filter(m=>m.sec===id).length,memo=mc?`<button class="mini" data-act="memo">♪ ${mc}</button>`:'';
+  if(x.ref){const r=s.sections.find(y=>y.id===x.ref);return `<div class="sec" data-i="${i}"><div class="sh"><b>${esc(r?L[r.id]:'Missing')} (repeat)</b>${memo}${ctl}</div><pre class="reptext">${esc(r?r.text:'')}</pre></div>`}
+  return `<div class="sec" data-i="${i}"><div class="sh"><select data-act="type" aria-label="Section type">${TYPES.map(t=>`<option${t===x.type?' selected':''}>${t}</option>`).join('')}</select>${memo}${ctl}</div><div class="ed"><div class="gut" aria-hidden="true"></div><textarea wrap="off" spellcheck="true" autocapitalize="sentences" aria-label="${esc(L[x.id])} lyrics" placeholder="Lyrics, with chords like [G] before a word">${esc(x.text)}</textarea></div></div>`;
+}
+function drawSecs(){const s=cur(),L=labels(s);lastTa=null;$('secs').innerHTML=s.sections.map((x,i)=>secHTML(x,i,s,L)).join('')||'<p class="help">No sections yet. Add one below.</p>';$('secs').querySelectorAll('textarea').forEach(fit)}
+const secs=$('secs');
+secs.addEventListener('input',e=>{const ta=e.target.closest('textarea');if(!ta)return;cur().sections[+ta.closest('.sec').dataset.i].text=ta.value;fit(ta);touch()});
+secs.addEventListener('change',e=>{if(e.target.dataset.act!=='type')return;cur().sections[+e.target.closest('.sec').dataset.i].type=e.target.value;touch();drawSecs()});
+secs.addEventListener('focusin',e=>{if(e.target.tagName==='TEXTAREA'){lastTa=e.target;lastI=+e.target.closest('.sec').dataset.i}});
+secs.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const s=cur(),a=s.sections,i=+b.closest('.sec').dataset.i,x=a[i];
+  if(b.dataset.act==='up'&&i>0){[a[i-1],a[i]]=[a[i],a[i-1]]}
+  else if(b.dataset.act==='down'&&i<a.length-1){[a[i+1],a[i]]=[a[i],a[i+1]]}
+  else if(b.dataset.act==='dup'){a.splice(i+1,0,{id:uid(),type:x.type,text:x.text})}
+  else if(b.dataset.act==='rep'){a.push({id:uid(),ref:x.id});toast('Repeat added at the end. Move it where you want it.')}
+  else if(b.dataset.act==='memo'){const ms=s.memos.filter(m=>m.sec===(x.ref||x.id));if(ms.length)playMemo(ms[ms.length-1].id);return}
+  else if(b.dataset.act==='del'){arm(b,'Delete?',()=>{s.sections=a.filter((y,j)=>j!==i&&y.ref!==x.id);lastI=null;touch();drawSecs()});return}
+  else return;
+  touch();drawSecs();
+});
+$('addSec').onclick=()=>{const s=cur();s.sections.push({id:uid(),type:$('newType').value,text:''});touch();drawSecs();const t=secs.querySelectorAll('textarea');if(t.length)t[t.length-1].focus()};
+
+/* chord sheet */
+function lineHTML(l){
+  if(!l.trim())return'<div class="gap"></div>';
+  const has=/\[[^\]]*\]/.test(l);let out='',ch=null;
+  for(const p of l.split(/(\[[^\]]*\])/)){
+    if(/^\[[^\]]*\]$/.test(p)){if(ch!==null)out+=`<span class="c"><b>${esc(ch)}</b> </span>`;ch=p.slice(1,-1);continue}
+    if(!p)continue;
+    out+=`<span class="c">${has?`<b>${ch?esc(ch):' '}</b>`:''}${esc(p)}</span>`;ch=null;
+  }
+  if(ch!==null)out+=`<span class="c"><b>${esc(ch)}</b> </span>`;
+  return`<div class="ln">${out}</div>`;
+}
+function ordered(s){const L=labels(s);return s.sections.map(x=>{const src=x.ref?s.sections.find(y=>y.id===x.ref):x;return src?{label:L[src.id]||src.type,type:src.type,text:src.text}:null}).filter(Boolean)}
+function drawSheet(){const s=cur();$('tKey').textContent=keyLabel(s.key);$('sheetOut').innerHTML=`<h2 class="st">${esc(s.title||'Untitled')}</h2><p class="sm">${esc(keyLabel(s.key))} · ${+s.bpm} bpm · ${esc(s.ts)}</p>`+ordered(s).map(x=>`<section class="ss"><h3>${esc(x.label)}</h3>${x.text.split('\n').map(lineHTML).join('')}</section>`).join('')}
+function transposeSong(n){
+  const s=cur(),mi=s.key.endsWith('m'),kp=pc(mi?s.key.slice(0,-1):s.key)+n,nk=(mi?MINK:MAJK)[((kp%12)+12)%12],fl=useFlats(nk);
+  s.key=nk;s.sections.forEach(x=>{if(!x.ref)x.text=x.text.replace(/\[([^\]]+)\]/g,(_,c)=>'['+tc(c,n,fl)+']')});
+  touch();drawMeta();drawChips();drawSecs();drawSheet();
+}
+$('tUp').onclick=()=>transposeSong(1);$('tDown').onclick=()=>transposeSong(-1);
+function plainLine(l){
+  if(!/\[[^\]]*\]/.test(l))return l;
+  let lyr='',ch='',last=0,m;const re=/\[([^\]]*)\]/g;
+  while((m=re.exec(l))){lyr+=l.slice(last,m.index);last=re.lastIndex;if(ch.length&&ch.length+1>lyr.length)lyr+=' '.repeat(ch.length+1-lyr.length);ch=ch.padEnd(lyr.length)+m[1]}
+  lyr+=l.slice(last);return ch.trimEnd()+'\n'+lyr.trimEnd();
+}
+function asText(s){return `${s.title||'Untitled'}\n${keyLabel(s.key)} · ${s.bpm} bpm · ${s.ts}\n\n`+ordered(s).map(x=>`[${x.label}]\n`+x.text.split('\n').map(plainLine).join('\n')).join('\n\n')+'\n'}
+function asChordPro(s){
+  const env={Verse:'verse',Chorus:'chorus',Bridge:'bridge'};
+  return `{title: ${s.title||'Untitled'}}\n{key: ${s.key}}\n{tempo: ${s.bpm}}\n{time: ${s.ts}}\n\n`+ordered(s).map(x=>{const e=env[x.type];return e?`{start_of_${e}: ${x.label}}\n${x.text}\n{end_of_${e}}`:`{comment: ${x.label}}\n${x.text}`}).join('\n\n')+'\n';
+}
+$('copyTxt').onclick=async()=>{const t=asText(cur());try{await navigator.clipboard.writeText(t);toast('Copied the song as text')}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}ta.remove();toast(ok?'Copied the song as text':'Copy is blocked here')}};
+$('dlCho').onclick=()=>{const s=cur();dl(slug(s.title)+'.cho',asChordPro(s),'text/plain')};
+$('print').onclick=()=>{drawSheet();setTimeout(()=>window.print(),60)};
+$('delSong').onclick=e=>arm(e.currentTarget,'Tap again to delete this song',async()=>{
+  const s=cur();for(const m of s.memos||[]){try{await idb('memos','readwrite',st=>st.delete(m.id))}catch(x){}}
+  songs=songs.filter(x=>x.id!==s.id);persist();curId=null;metStop();drawList();view('lib');toast('Song deleted');
+});
+
+/* tools */
+function drawTools(){
+  const s=cur(),ch=diatonic(s.key);$('ck').textContent=keyLabel(s.key);
+  $('diat').innerHTML=ch.map(c=>`<button data-c="${esc(c.n)}">${esc(c.n)}<small>${c.r}</small></button>`).join('');
+  const P=s.key.endsWith('m')?PROG.min:PROG.maj;
+  $('progs').innerHTML=P.map(([ix,nm],i)=>{const cs=ix.map(j=>ch[j]);return `<div class="prog"><div class="pn"><b>${cs.map(c=>esc(c.n)).join(' – ')}</b><span>${cs.map(c=>c.r).join(' – ')} · ${nm}</span></div><button class="btn" data-p="${i}" data-a="play">Play</button><button class="btn" data-p="${i}" data-a="add">Add</button></div>`}).join('');
+  $('mBpm').textContent=s.bpm+' bpm';drawDots();drawMemos();
+}
+$('diat').onclick=e=>{const b=e.target.closest('button[data-c]');if(b)playChord(b.dataset.c)};
+$('progs').onclick=e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const s=cur(),ch=diatonic(s.key),P=s.key.endsWith('m')?PROG.min:PROG.maj,cs=P[+b.dataset.p][0].map(j=>ch[j].n);
+  if(b.dataset.a==='play'){const a=getCtx(),d=60/s.bpm*2;cs.forEach((c,i)=>playChord(c,a.currentTime+.05+i*d,d+.3));return}
+  let i=lastI;if(i==null||!s.sections[i]||s.sections[i].ref)i=s.sections.findIndex(x=>!x.ref);
+  if(i<0){s.sections.push({id:uid(),type:'Verse',text:''});i=s.sections.length-1}
+  const x=s.sections[i];x.text+=(x.text&&!x.text.endsWith('\n')?'\n':'')+cs.map(c=>`[${c}]`).join(' ')+' ';
+  touch();drawSecs();toast('Added to '+labels(s)[x.id]);
+};
+
+/* metronome */
+const met={on:false,beat:0,next:0,timer:null};
+const beats=()=>parseInt(cur().ts)||4;
+function drawDots(){if(!cur())return;$('dots').innerHTML=Array.from({length:beats()},()=>'<i></i>').join('')}
+function lightBeat(b){if(!met.on)return;[...$('dots').children].forEach((d,i)=>{d.className=i===b?(b===0?'on a':'on'):''})}
+function click(t,acc){const a=ctx,o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=acc?1600:1000;g.gain.setValueAtTime(acc?.25:.14,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.06)}
+function sched(){
+  if(!met.on)return;const s=cur();if(!s){metStop();return}
+  const n=beats(),per=60/Math.min(260,Math.max(30,s.bpm))*(s.ts==='6/8'?.5:1);
+  while(met.next<ctx.currentTime+.12){const b=met.beat%n,t=met.next;click(t,b===0);setTimeout(()=>lightBeat(b),Math.max(0,(t-ctx.currentTime)*1000));met.next+=per;met.beat++}
+  met.timer=setTimeout(sched,25);
+}
+function metStop(){met.on=false;clearTimeout(met.timer);$('mGo').textContent='Start';[...$('dots').children].forEach(d=>d.className='')}
+$('mGo').onclick=()=>{if(met.on){metStop();return}try{const a=getCtx();met.on=true;met.beat=0;met.next=a.currentTime+.08;$('mGo').textContent='Stop';sched()}catch(e){toast('Sound could not play here')}};
+function setBpm(v){const s=cur();s.bpm=Math.min(260,Math.max(30,Math.round(v)));$('bpm').value=s.bpm;$('mBpm').textContent=s.bpm+' bpm';touch()}
+$('mDown').onclick=()=>setBpm(cur().bpm-1);$('mUp').onclick=()=>setBpm(cur().bpm+1);
+let taps=[];
+$('mTap').onclick=()=>{const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];taps.push(t);if(taps.length>6)taps.shift();if(taps.length>1)setBpm(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)))};
+
+/* voice memos */
+let rec=null,recStart=0,recTimer=null,player=null,playingId=null;
+const fmt=s=>{s=Math.round(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function drawMemos(){
+  const s=cur(),L=labels(s),opts=s.sections.filter(x=>!x.ref);
+  $('memos').innerHTML=s.memos.length?s.memos.map((m,i)=>`<li data-i="${i}"><button class="sq play" data-act="play">${playingId===m.id?'Stop':'Play'}</button><div class="mm"><input type="text" data-act="name" value="${esc(m.name)}" aria-label="Memo name"><select data-act="sec" aria-label="Attach memo to"><option value="">Whole song</option>${opts.map(x=>`<option value="${esc(x.id)}"${x.id===m.sec?' selected':''}>${esc(L[x.id])}</option>`).join('')}</select></div><span class="dur">${fmt(m.dur)}</span><button class="sq" data-act="del" aria-label="Delete memo">×</button></li>`).join(''):'<li class="empty help">No memos yet. Record a melody idea, then attach it to a section.</li>';
+}
+function stopPlayer(){if(player){player.pause();URL.revokeObjectURL(player.src)}player=null;playingId=null}
+async function playMemo(id){
+  const was=playingId;stopPlayer();if(!$('tools').hidden)drawMemos();if(was===id)return;
+  let blob=null;try{blob=await idb('memos','readonly',st=>st.get(id))}catch(e){}
+  if(!blob){toast('That recording is not on this device');return}
+  player=new Audio(URL.createObjectURL(blob));playingId=id;
+  player.onended=()=>{stopPlayer();if(!$('tools').hidden)drawMemos()};
+  player.play().catch(()=>{stopPlayer();toast('Could not play the recording')});
+  if(!$('tools').hidden)drawMemos();
+}
+$('memos').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;const s=cur(),i=+b.closest('li').dataset.i,m=s.memos[i];
+  if(b.dataset.act==='play')playMemo(m.id);
+  if(b.dataset.act==='del')arm(b,'Delete?',async()=>{if(playingId===m.id)stopPlayer();try{await idb('memos','readwrite',st=>st.delete(m.id))}catch(x){}s.memos.splice(i,1);touch();drawMemos()});
+});
+$('memos').addEventListener('input',e=>{if(e.target.dataset.act!=='name')return;cur().memos[+e.target.closest('li').dataset.i].name=e.target.value;touch()});
+$('memos').addEventListener('change',e=>{if(e.target.dataset.act!=='sec')return;cur().memos[+e.target.closest('li').dataset.i].sec=e.target.value;touch()});
+function recUI(){const b=$('rec');b.textContent=rec?'Stop recording':'Record idea';b.classList.toggle('recon',!!rec);clearInterval(recTimer);$('recT').textContent='';if(rec)recTimer=setInterval(()=>{$('recT').textContent=fmt((Date.now()-recStart)/1000)},250)}
+$('rec').onclick=async()=>{
+  if(rec){rec.stop();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){toast('Recording needs Safari or Chrome over https');return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true}),r=new MediaRecorder(stream),chunks=[],song=cur();
+    r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    r.onstop=async()=>{
+      stream.getTracks().forEach(t=>t.stop());const dur=(Date.now()-recStart)/1000;rec=null;recUI();
+      const blob=new Blob(chunks,{type:r.mimeType||'audio/mp4'}),id=uid();
+      try{await idb('memos','readwrite',st=>st.put(blob,id))}catch(e){toast('Could not save the recording');return}
+      song.memos.push({id,name:'Idea '+(song.memos.length+1),dur,sec:'',at:Date.now()});song.updated=Date.now();persist();
+      if(cur()===song&&!$('tools').hidden)drawMemos();toast('Memo saved');
+    };
+    rec=r;recStart=Date.now();r.start();recUI();
+  }catch(e){rec=null;recUI();toast('The microphone is blocked. Allow it in your browser settings.')}
+};
+
+drawList();view('lib');loadDict(true);
+}
+</script>
+</body>
+</html>

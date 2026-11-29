@@ -21,6 +21,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-
 main{max-width:560px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 32px}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:12px}
 h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0}
+.hl{display:flex;align-items:baseline;gap:14px}
+.nav{color:light-dark(#b9500c,#ff9a52);font-weight:600;text-decoration:none;padding:10px 0}
 select,button,input{font:inherit;font-size:16px;color:var(--ink)}
 select{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .face{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 14px 18px;text-align:center}
@@ -70,7 +72,7 @@ select{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10p
 <body>
 <main>
   <header>
-    <h1>Tuner</h1>
+    <div class="hl"><h1>Tuner</h1><a class="nav" href="songs.html">Songwriter</a></div>
     <select id="tuning" aria-label="Tuning"></select>
   </header>
 
