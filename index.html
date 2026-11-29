@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guitar and Ukulele Tuner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, calm and exact, like stage gear
+   IDEA a pedalboard tuner face: one big gauge, one big note, six string buttons
+   PICTURE the cents gauge with a swinging needle and the note letter under it
+   COLOUR fretboard rosewood or bright white ground, sunburst orange needle, green when in tune, red when off
+   TYPE Barlow Condensed for note and figures + Barlow for text
+   LAYOUT one column: title and tuning, gauge, readout, strings, controls; same on phone */
+:root{color-scheme:light dark;--bg:light-dark(#fbf9f6,#1f1411);--panel:light-dark(#ffffff,#2b1c17);--ink:light-dark(#1d1410,#f5ede6);--mute:light-dark(#6f625a,#b8a79c);--line:light-dark(#e4dcd4,#45322a);--acc:#e86a17;--ok:#169a66;--off:#d33b2c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 32px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:12px}
+h1{font:700 34px/1.05 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0}
+select,button,input{font:inherit;font-size:16px;color:var(--ink)}
+select{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.face{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 14px 18px;text-align:center}
+.gauge{width:100%;height:auto;display:block}
+.tick{stroke:var(--mute);stroke-width:2;stroke-linecap:round}
+.tick.maj{stroke:var(--ink);stroke-width:3}
+.glab{fill:var(--mute);font:600 15px Barlow,sans-serif;text-anchor:middle}
+.zone{fill:none;stroke:var(--ok);stroke-width:10;stroke-linecap:round;opacity:.35}
+#needle{stroke:var(--acc);stroke-width:5;stroke-linecap:round;transition:stroke .2s}
+.hub{fill:var(--ink)}
+.in #needle{stroke:var(--ok)}.in .zone{opacity:1}
+.note{font:700 clamp(84px,24vw,124px)/.9 "Barlow Condensed",sans-serif;margin-top:-6px;transition:color .2s}
+.note sub{font-size:.3em;vertical-align:baseline;color:var(--mute);margin-left:2px}
+.in .note{color:var(--ok)}.offc .note{color:var(--off)}
+.read{display:flex;justify-content:center;gap:22px;font:600 20px "Barlow Condensed",sans-serif;color:var(--mute);white-space:nowrap;margin-top:6px;font-variant-numeric:tabular-nums}
+.hint{font-weight:600;font-size:17px;margin-top:6px;min-height:26px}
+.in .hint{color:var(--ok)}.offc .hint{color:var(--off)}
+.sample{font-size:13px;color:var(--mute);margin-top:2px;min-height:20px}
+.idle .note,.idle .read{opacity:.4}
+.strings{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0}
+.strings button{height:56px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font:700 22px/1 "Barlow Condensed",sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.strings button small{font:500 12px Barlow,sans-serif;color:var(--mute)}
+.strings button.auto{font-size:17px}
+.strings button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.strings button.hit{background:color-mix(in srgb,var(--ok) 16%,var(--panel))}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff;flex:1 1 160px}
+.btn:focus-visible,select:focus-visible,.strings button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn:active,.strings button:active{transform:translateY(1px)}
+.ref{display:flex;align-items:center;gap:4px;margin-left:auto}
+.ref span{font-weight:600;white-space:nowrap;padding:0 4px;font-variant-numeric:tabular-nums}
+.ref button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:20px;cursor:pointer}
+.msg{margin-top:14px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--off) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--off) 35%,var(--line));font-size:15px}
+.msg[hidden]{display:none}
+.rec{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.rec h2{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.rec p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.file{display:inline-flex;align-items:center;height:48px;padding:0 18px;border-radius:12px;border:1px dashed var(--mute);cursor:pointer;font-weight:600}
+.file input{position:absolute;width:1px;height:1px;opacity:0}
+.file:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.chrom{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--mute);font-size:15px}
+@media(max-width:400px){.strings.six{grid-template-columns:repeat(4,minmax(0,1fr))!important}.strings.six button.auto{grid-column:span 4;height:44px}.ref{margin-left:0}}
+@media(prefers-reduced-motion:reduce){#needle,.note{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Tuner</h1>
+    <select id="tuning" aria-label="Tuning"></select>
+  </header>
+
+  <section class="face idle" id="face" aria-live="polite">
+    <svg class="gauge" viewBox="0 0 400 200" role="img" aria-label="Cents gauge from 50 flat to 50 sharp">
+      <path class="zone" id="zone"/>
+      <g id="ticks"></g>
+      <line id="needle" x1="200" y1="190" x2="200" y2="40"/>
+      <circle class="hub" cx="200" cy="190" r="9"/>
+    </svg>
+    <div class="note" id="note">A<sub>2</sub></div>
+    <div class="read"><span id="hz">110.0 Hz</span><span id="cents">−8 ¢</span></div>
+    <div class="hint" id="hint">Tune up</div>
+    <div class="sample" id="sample">Sample reading. Tap Start and play a string.</div>
+  </section>
+
+  <div class="strings" id="strings"></div>
+
+  <div class="row">
+    <button class="btn go" id="start">Start listening</button>
+    <button class="btn" id="play">Play tone</button>
+    <div class="ref" aria-label="Reference pitch">
+      <button id="aDown" aria-label="Lower reference pitch">−</button>
+      <span id="aVal">A4 = 440 Hz</span>
+      <button id="aUp" aria-label="Raise reference pitch">+</button>
+    </div>
+  </div>
+
+  <div class="msg" id="msg" hidden></div>
+
+  <section class="rec">
+    <h2>Tune from a recording</h2>
+    <p>Record a few seconds of one string with your phone's voice recorder, then pick the file here.</p>
+    <label class="file">Choose audio file<input type="file" id="file" accept="audio/*"></label>
+  </section>
+</main>
+<script>
+{
+const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const TUN=[
+ {g:'Guitar',id:'std',name:'Standard (E A D G B E)',m:[40,45,50,55,59,64]},
+ {g:'Guitar',id:'dropd',name:'Drop D (D A D G B E)',m:[38,45,50,55,59,64]},
+ {g:'Guitar',id:'half',name:'Half step down (Eb)',m:[39,44,49,54,58,63],flat:1},
+ {g:'Guitar',id:'dadgad',name:'DADGAD',m:[38,45,50,55,57,62]},
+ {g:'Guitar',id:'openg',name:'Open G (D G D G B D)',m:[38,43,50,55,59,62]},
+ {g:'Guitar',id:'opend',name:'Open D (D A D F# A D)',m:[38,45,50,54,57,62]},
+ {g:'Ukulele',id:'uke',name:'Ukulele standard (G C E A)',m:[67,60,64,69]},
+ {g:'Ukulele',id:'ukelow',name:'Ukulele low G (G C E A)',m:[55,60,64,69]},
+ {g:'Ukulele',id:'ukeD',name:'Ukulele D tuning (A D F# B)',m:[69,62,66,71]},
+ {g:'Ukulele',id:'ukebari',name:'Baritone ukulele (D G B E)',m:[50,55,59,64]},
+ {g:'Any instrument',id:'chrom',name:'Chromatic (any note)',m:[]}
+];
+const st={t:'std',a4:440,str:-1};
+try{Object.assign(st,JSON.parse(localStorage.getItem('tuner')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('tuner',JSON.stringify(st))}catch(e){}};
+const $=id=>document.getElementById(id);
+const tun=()=>TUN.find(t=>t.id===st.t)||TUN[0];
+const fq=m=>st.a4*2**((m-69)/12);
+const nm=m=>(tun().flat?FL:SH)[((m%12)+12)%12];
+const oct=m=>Math.floor(m/12)-1;
+
+/* gauge */
+const CX=200,CY=190,R=160,SPAN=60;
+const pt=(c,r)=>{const a=(c/50*SPAN-90)*Math.PI/180;return[CX+r*Math.cos(a),CY+r*Math.sin(a)]};
+let tk='';
+for(let c=-50;c<=50;c+=5){const maj=c%25===0||c===-10||c===10;const[a,b]=pt(c,R);const[x,y]=pt(c,R-(maj?22:12));
+ tk+=`<line class="tick${maj?' maj':''}" x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+ if(c%25===0){const[lx,ly]=pt(c,R-40);tk+=`<text class="glab" x="${lx.toFixed(1)}" y="${(ly+5).toFixed(1)}">${c===0?'0':(c>0?'+':'−')+Math.abs(c)}</text>`}}
+const[fl1,fl2]=pt(-50,R+14),[sh1,sh2]=pt(50,R+14);
+tk+=`<text class="glab" x="${(fl1+6).toFixed(1)}" y="${(fl2+20).toFixed(1)}">♭</text><text class="glab" x="${(sh1-6).toFixed(1)}" y="${(sh2+20).toFixed(1)}">♯</text>`;
+$('ticks').innerHTML=tk;
+{const[a,b]=pt(-5,R+8),[c,d]=pt(5,R+8);$('zone').setAttribute('d',`M${a} ${b}A${R+8} ${R+8} 0 0 1 ${c} ${d}`)}
+
+/* controls */
+$('tuning').innerHTML=[...new Set(TUN.map(t=>t.g))].map(g=>`<optgroup label="${g}">`+TUN.filter(t=>t.g===g).map(t=>`<option value="${t.id}">${t.name}</option>`).join('')+'</optgroup>').join('');
+$('tuning').value=tun().id;
+function drawStrings(hit){
+ const t=tun(),el=$('strings');
+ if(st.str>=t.m.length)st.str=-1;
+ if(!t.m.length){el.style.gridTemplateColumns='1fr';el.innerHTML=`<p class="chrom">Chromatic mode shows the nearest of all 12 notes, for ukulele, bass, violin, voice or anything else.${lastM!=null?' Play tone plays the last note heard.':''}</p>`;return}
+ el.style.gridTemplateColumns=`repeat(${t.m.length+1},minmax(0,1fr))`;el.classList.toggle('six',t.m.length>4);
+ el.innerHTML=`<button class="auto" data-i="-1" aria-pressed="${st.str<0}">Auto</button>`+
+  t.m.map((m,i)=>`<button data-i="${i}" aria-pressed="${st.str===i}" class="${hit===m?'hit':''}">${nm(m)}<small>${t.m.length-i} · ${oct(m)}</small></button>`).join('');
+}
+var lastM=null;
+function drawRef(){$('aVal').textContent=`A4 = ${st.a4} Hz`}
+drawStrings();drawRef();
+$('tuning').onchange=e=>{st.t=e.target.value;save();drawStrings()};
+$('strings').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.str=+b.dataset.i;save();drawStrings();if(!running&&st.str>=0)show(fq(tun().m[st.str]),true)};
+$('aDown').onclick=()=>{st.a4=Math.max(430,st.a4-1);save();drawRef()};
+$('aUp').onclick=()=>{st.a4=Math.min(450,st.a4+1);save();drawRef()};
+
+/* display */
+let cur=-8,goal=-8;
+function show(f,quiet){
+ const face=$('face');face.classList.remove('idle');$('sample').textContent=quiet?'Target pitch for this string.':'';
+ const t=tun();let m,c;
+ if(st.str>=0){m=t.m[st.str];c=1200*Math.log2(f/fq(m))}
+ else{m=Math.round(69+12*Math.log2(f/st.a4));c=1200*Math.log2(f/fq(m))}
+ if(!quiet)lastM=m;
+ $('note').innerHTML=`${nm(m)}<sub>${oct(m)}</sub>`;
+ $('hz').textContent=f.toFixed(1)+' Hz';
+ const r=Math.round(c);$('cents').textContent=(r>0?'+':r<0?'−':'')+Math.abs(r)+' ¢';
+ const ok=Math.abs(c)<=3;
+ face.classList.toggle('in',ok&&!quiet);face.classList.toggle('offc',!ok&&!quiet&&Math.abs(c)>15);
+ $('hint').textContent=quiet?'':ok?'In tune':c<0?(c<-50?'Way flat · tune up':'Tune up'):(c>50?'Way sharp · tune down':'Tune down');
+ goal=Math.max(-50,Math.min(50,quiet?0:c));
+ drawStrings(st.str<0&&t.m.includes(m)&&Math.abs(c)<50?m:null);
+}
+function idle(){const f=$('face');f.classList.add('idle');f.classList.remove('in','offc');$('hint').textContent='Play a string';goal=0}
+function anim(){cur+=(goal-cur)*.2;const[x,y]=pt(cur,R-30);const n=$('needle');n.setAttribute('x2',x.toFixed(1));n.setAttribute('y2',y.toFixed(1));requestAnimationFrame(anim)}
+anim();
+
+/* pitch detection (YIN) */
+let D=null;
+function yin(b,sr){
+ let s=0;for(let i=0;i<b.length;i++)s+=b[i]*b[i];
+ if(Math.sqrt(s/b.length)<.008)return -1;
+ const W=Math.floor(b.length/2),tmax=Math.min(Math.floor(sr/60),b.length-W),tmin=Math.floor(sr/1400);
+ if(!D||D.length<tmax+2)D=new Float32Array(tmax+2);
+ D[0]=1;let run=0;
+ for(let t=1;t<=tmax;t++){let d=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];d+=x*x}run+=d;D[t]=run?d*t/run:1}
+ let tau=-1;
+ for(let t=tmin;t<tmax;t++){if(D[t]<.12){while(t+1<tmax&&D[t+1]<D[t])t++;tau=t;break}}
+ if(tau<1)return -1;
+ const a=D[tau-1],c=D[tau],e=D[tau+1],den=a-2*c+e;
+ return sr/(tau+(den?(a-e)/(2*den):0));
+}
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+
+/* audio */
+let ctx=null,running=false,stream=null,an=null,buf=null,hist=[],last=0;
+const getCtx=()=>{if(!ctx){const A=window.AudioContext||window.webkitAudioContext;ctx=new A()}if(ctx.state==='suspended')ctx.resume();return ctx};
+function msg(t){const m=$('msg');m.textContent=t;m.hidden=!t}
+async function start(){
+ msg('');
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('The microphone is not available in this view. Open the tuner file in Safari or Chrome over https, or tune from a recording below.');return}
+ try{
+  const c=getCtx();
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const src=c.createMediaStreamSource(stream),lp=c.createBiquadFilter();
+  lp.type='lowpass';lp.frequency.value=1500;
+  an=c.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
+  src.connect(lp);lp.connect(an);
+  running=true;hist=[];$('start').textContent='Stop';$('sample').textContent='';idle();loop();
+ }catch(e){msg('The microphone was blocked here. Allow mic access in your browser settings, open the tuner file directly, or tune from a recording below.')}
+}
+function stop(){running=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('start').textContent='Start listening'}
+function loop(){
+ if(!running)return;
+ an.getFloatTimeDomainData(buf);
+ const f=yin(buf,ctx.sampleRate),now=performance.now();
+ if(f>60&&f<1400){hist.push(f);if(hist.length>5)hist.shift();last=now;show(med(hist))}
+ else if(now-last>1500){hist=[];idle()}
+ setTimeout(loop,40);
+}
+$('start').onclick=()=>running?stop():start();
+
+/* reference tone */
+$('play').onclick=()=>{
+ try{
+  const c=getCtx(),t=tun(),m=!t.m.length?(lastM??69):st.str>=0?t.m[st.str]:t.m[0],f=fq(m),n=c.currentTime;
+  const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();
+  o.type='sawtooth';o.frequency.value=f;lp.type='lowpass';lp.frequency.setValueAtTime(f*6,n);lp.frequency.exponentialRampToValueAtTime(f*1.5,n+2);
+  g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.25,n+.01);g.gain.exponentialRampToValueAtTime(.001,n+2.5);
+  o.connect(lp);lp.connect(g);g.connect(c.destination);o.start(n);o.stop(n+2.6);
+  if(!running)show(f,true);
+ }catch(e){msg('Sound could not play here.')}
+};
+
+/* recording */
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;msg('');
+ try{
+  const c=getCtx(),ab=await file.arrayBuffer();
+  const au=await new Promise((ok,no)=>{const p=c.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no)});
+  const d=au.getChannelData(0),sr=au.sampleRate,N=4096,end=Math.min(d.length,sr*30),fs=[];
+  for(let i=0;i+N<end;i+=2048){const f=yin(d.subarray(i,i+N),sr);if(f>60&&f<1400)fs.push(f)}
+  if(fs.length<3){msg('No clear note found. Try a closer, quieter recording of one string.');return}
+  if(running)stop();
+  show(med(fs));$('sample').textContent='From your recording: '+file.name;
+ }catch(err){msg('That file could not be read. Try an .m4a, .mp3 or .wav file.')}
+ e.target.value='';
+};
+}
+</script>
+</body>
+</html>
